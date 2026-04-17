@@ -43,6 +43,25 @@ python3 cost_analysis.py --tag-key Environment --tag-value production
 
 # Tag + Service dual-dimension analysis
 python3 cost_analysis.py --tag-key Project --tag-service
+
+# Analyze costs across ALL available tags
+python3 cost_analysis.py --all-tags
+
+# Analyze costs across all tags with custom date range
+python3 cost_analysis.py --all-tags --start 2026-01-01 --end 2026-04-01
+```
+
+### Project-level Analysis
+
+```bash
+# Show all tag dimensions for a specific project
+python3 cost_analysis.py --project my-app
+
+# Project analysis with custom date range
+python3 cost_analysis.py --project my-app --start 2026-01-01 --end 2026-04-01
+
+# Project analysis with CSV export
+python3 cost_analysis.py --project my-app --export project_cost.csv
 ```
 
 ### Export
@@ -62,6 +81,8 @@ python3 cost_analysis.py --tag-key Environment --export cost_by_env.csv
 | `--tag-value` | Filter by Tag value (requires `--tag-key`) |
 | `--tag-service` | Dual-dimension: Tag + Service (requires `--tag-key`) |
 | `--list-tags` | List available Cost Allocation Tag keys |
+| `--all-tags` | Analyze costs across all available Tag keys |
+| `--project` | Filter by Project tag, show all tag dimensions for that project |
 | `--daily` | Show daily cost trend (last 30 days) |
 | `--forecast` | Show cost forecast |
 | `--all` | Run all analyses (service, region, account) |

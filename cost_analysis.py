@@ -138,6 +138,8 @@ def parse_args():
     parser.add_argument("--tag-value", help="过滤特定 Tag Value（需配合 --tag-key）")
     parser.add_argument("--tag-service", action="store_true", help="按 Tag + 服务双维度分析")
     parser.add_argument("--list-tags", action="store_true", help="列出可用的 Tag Key")
+    parser.add_argument("--all-tags", action="store_true", help="按所有可用 Tag 逐一分析成本")
+    parser.add_argument("--project", help="按 Project Tag 过滤，显示该项目下所有 Tag 维度的成本")
     parser.add_argument("--daily", action="store_true", help="显示每日成本趋势")
     parser.add_argument("--forecast", action="store_true", help="显示成本预测")
     parser.add_argument("--all", action="store_true", help="运行所有分析（服务/区域/账户）")
@@ -164,6 +166,42 @@ def main():
         print(f"\n可用的 Tag Keys ({len(tags)} 个):")
         for t in tags:
             print(f"  - {t}")
+        return
+
+    # 按项目过滤，显示所有 Tag 维度的成本
+    if args.project:
+        project_filter = {"Tags": {"Key": "Project", "Values": [args.project], "MatchOptions": ["EQUALS"]}}
+        tags = get_available_tags(client, start, end)
+        print(f"\n项目 [{args.project}] 的成本分析:")
+
+        # 按服务分组
+        results = query_cost(client, start, end,
+                             group_by=[{"Type": "DIMENSION", "Key": "SERVICE"}],
+                             filter_expr=project_filter)
+        print_grouped_results(results, f"项目 [{args.project}] - 按服务")
+
+        # 按每个 Tag 分组
+        for tag in tags:
+            if tag == "Project":
+                continue
+            results = query_cost(client, start, end,
+                                 group_by=[{"Type": "TAG", "Key": tag}],
+                                 filter_expr=project_filter)
+            print_grouped_results(results, f"项目 [{args.project}] - 按 Tag [{tag}]")
+
+        if args.export:
+            export_to_csv(results, args.export)
+        return
+
+    # 按所有 Tag 逐一分析
+    if args.all_tags:
+        tags = get_available_tags(client, start, end)
+        print(f"\n发现 {len(tags)} 个 Cost Allocation Tags，逐一分析:")
+        for tag in tags:
+            results = get_cost_by_tag(client, start, end, tag)
+            print_grouped_results(results, f"按 Tag [{tag}] 分类的成本")
+            if args.export:
+                export_to_csv(results, f"cost_by_tag_{tag}.csv")
         return
 
     # 按 Tag Key 分组
